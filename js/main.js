@@ -136,6 +136,17 @@ var GameNotifications = {
                     });
                 }
             }
+
+            if (action.type === 'scientist-expedition' && action.metadata.rewards && typeof action.metadata.rewards === 'object') {
+                if (typeof sendScientistOnExpedition === 'function') {
+                    sendScientistOnExpedition({
+                        remainingMs: action.remainingMs,
+                        durationMs: action.durationMs,
+                        actionId: action.id,
+                        rewards: action.metadata.rewards
+                    });
+                }
+            }
         });
     }
 };

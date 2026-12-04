@@ -38,42 +38,6 @@ function canAffordResourceCost(cost) {
     });
 }
 
-function getScienceCost(scienceKey) {
-    var discovery = scienceDiscoveries[scienceKey];
-    if (!discovery || !discovery.baseCost || isAtMaxLevel(discovery)) {
-        return null;
-    }
-
-    var nextLevel = (discovery.level || 0) + 1;
-    return getResourceCostForLevel(discovery.baseCost, nextLevel - 1);
-}
-
-function purchaseScience(scienceKey) {
-    var discovery = scienceDiscoveries[scienceKey];
-    if (!discovery || isAtMaxLevel(discovery)) {
-        return false;
-    }
-
-    var cost = getScienceCost(scienceKey);
-    if (!cost || !canAffordResourceCost(cost)) {
-        return false;
-    }
-
-    Object.keys(cost).forEach(function (resourceName) {
-        if ((cost[resourceName] || 0) > 0) {
-            playerResources[resourceName] -= cost[resourceName];
-        }
-    });
-
-    discovery.level = (discovery.level || 0) + 1;
-    updateResourceDisplay();
-    updateCapitalIncomeSummary();
-    renderCapitalPanels();
-    return true;
-}
-
-window.purchaseScience = purchaseScience;
-
 var CapitalConstruction = {
     activeBuildingKey: null,
     activeActionId: null
@@ -175,52 +139,6 @@ function resumeBuildingConstruction(buildingKey, resumeState) {
 
 window.resumeBuildingConstruction = resumeBuildingConstruction;
 
-function renderScientistDiscoveryPanel() {
-    var panel = document.getElementById('scientist-discoveries');
-    var laboratoryLevel = (capitalBuildings.laboratory && capitalBuildings.laboratory.level) || 0;
-    var scientistNav = document.getElementById('nav-scientist');
-    var scientistPage = document.getElementById('page-scientist');
-    var isLocked = laboratoryLevel < 1;
-
-    if (scientistNav) {
-        scientistNav.hidden = isLocked;
-    }
-
-    if (scientistPage) {
-        scientistPage.hidden = isLocked;
-        if (isLocked && scientistPage.classList.contains('active') && typeof PageNavigation !== 'undefined') {
-            PageNavigation.showPage('page-capital');
-        }
-    }
-
-    if (!panel) {
-        return;
-    }
-
-    var entries = Object.keys(scienceDiscoveries).map(function (scienceKey) {
-        var discovery = scienceDiscoveries[scienceKey];
-        var cost = getScienceCost(scienceKey);
-        var canAfford = cost ? canAffordResourceCost(cost) : false;
-        var isMaxed = isAtMaxLevel(discovery);
-        var buttonText = isMaxed ? discovery.name + ' (Maxed)' : discovery.name + ' (Lv. ' + (discovery.level || 0) + ')';
-        var costText = isMaxed ? 'Max level reached' : 'Cost: ' + cost.gold + ' Gold / ' + cost.wood + ' Wood / ' + cost.stone + ' Stone';
-
-        return `
-            <div class="science-discovery-item">
-                <div class="science-discovery-name">${discovery.name}</div>
-                <div class="science-discovery-meta">Level: ${discovery.level || 0} / ${getMaxLevel(discovery)} | ${costText}</div>
-                <button type="button" class="action-button" onclick="purchaseScience('${scienceKey}')" ${isMaxed || !canAfford ? 'disabled' : ''}>
-                    ${buttonText}
-                </button>
-            </div>
-        `;
-    });
-
-    panel.innerHTML = entries.join('');
-}
-
-window.renderScientistDiscoveryPanel = renderScientistDiscoveryPanel;
-
 function renderCapitalBuildingPanel() {
     var panel = document.getElementById('capital-buildings');
     if (!panel) {
@@ -264,15 +182,11 @@ function renderCapitalBuildingPanel() {
 window.renderCapitalBuildingPanel = renderCapitalBuildingPanel;
 
 function renderCapitalPanels() {
-    renderScientistDiscoveryPanel();
     renderCapitalBuildingPanel();
     renderBarracksTrainingPanel();
+    if (typeof renderScientistPanels === 'function') {
+        renderScientistPanels();
+    }
 }
 
 window.renderCapitalPanels = renderCapitalPanels;
-
-function getScoutingSpeedMultiplier() {
-    var discovery = scienceDiscoveries.scoutingSpeed || { level: 0 };
-    var level = discovery.level || 0;
-    return Math.pow(0.7, level);
-}

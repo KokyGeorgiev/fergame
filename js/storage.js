@@ -86,6 +86,21 @@ const scienceDiscoveries = {
   }
 };
 
+const scientistResources = {
+  fire: 0,
+  water: 0,
+  earth: 0,
+  air: 0
+};
+
+const SCIENTIST_EXPEDITION_COST = {
+  gold: 100,
+  wood: 100,
+  stone: 100,
+  food: 100
+};
+const SCIENTIST_EXPEDITION_DURATION_MS = 60000;
+
 const capitalBuildings = {
   barracks: {
     name: 'Barracks',
@@ -165,6 +180,7 @@ function saveGameState() {
   var snapshot = {
     worldData: cloneData(worldData),
     playerResources: cloneData(playerResources),
+    scientistResources: cloneData(scientistResources),
     scienceDiscoveries: cloneData(scienceDiscoveries),
     capitalBuildings: cloneData(capitalBuildings),
     troopUnits: cloneData(troopUnits),
@@ -212,6 +228,14 @@ function loadGameState() {
       Object.keys(playerResources).forEach(function (key) {
         if (typeof snapshot.playerResources[key] !== 'undefined') {
           playerResources[key] = snapshot.playerResources[key];
+        }
+      });
+    }
+
+    if (snapshot.scientistResources) {
+      Object.keys(scientistResources).forEach(function (key) {
+        if (typeof snapshot.scientistResources[key] !== 'undefined') {
+          scientistResources[key] = snapshot.scientistResources[key];
         }
       });
     }
@@ -270,6 +294,12 @@ function resetGameState() {
     });
   }
 
+  if (typeof scientistResources !== 'undefined') {
+    Object.keys(scientistResources).forEach(function (resourceName) {
+      scientistResources[resourceName] = 0;
+    });
+  }
+
   if (typeof scienceDiscoveries !== 'undefined') {
     Object.keys(scienceDiscoveries).forEach(function (scienceKey) {
       if (scienceDiscoveries[scienceKey] && typeof scienceDiscoveries[scienceKey].level !== 'undefined') {
@@ -289,6 +319,10 @@ function resetGameState() {
   if (typeof CapitalConstruction !== 'undefined') {
     CapitalConstruction.activeBuildingKey = null;
     CapitalConstruction.activeActionId = null;
+  }
+
+  if (typeof ScientistExpedition !== 'undefined') {
+    ScientistExpedition.activeActionId = null;
   }
 
   if (typeof playerArmy !== 'undefined') {
