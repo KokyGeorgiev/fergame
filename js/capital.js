@@ -177,14 +177,24 @@ window.resumeBuildingConstruction = resumeBuildingConstruction;
 
 function renderScientistDiscoveryPanel() {
     var panel = document.getElementById('scientist-discoveries');
-    if (!panel) {
-        return;
+    var laboratoryLevel = (capitalBuildings.laboratory && capitalBuildings.laboratory.level) || 0;
+    var scientistNav = document.getElementById('nav-scientist');
+    var scientistPage = document.getElementById('page-scientist');
+    var isLocked = laboratoryLevel < 1;
+
+    if (scientistNav) {
+        scientistNav.hidden = isLocked;
     }
 
-    var laboratoryLevel = (capitalBuildings.laboratory && capitalBuildings.laboratory.level) || 0;
-    var scientistCard = document.getElementById('scientist-discoveries-card');
-    if (scientistCard) {
-        scientistCard.hidden = laboratoryLevel < 1;
+    if (scientistPage) {
+        scientistPage.hidden = isLocked;
+        if (isLocked && scientistPage.classList.contains('active') && typeof PageNavigation !== 'undefined') {
+            PageNavigation.showPage('page-capital');
+        }
+    }
+
+    if (!panel) {
+        return;
     }
 
     var entries = Object.keys(scienceDiscoveries).map(function (scienceKey) {

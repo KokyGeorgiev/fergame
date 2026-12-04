@@ -132,6 +132,11 @@ div#footer {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.nav-menu-item[hidden],
+.page-content[hidden] {
+    display: none;
+}
+
 .nav-menu-item:hover,
 .action-button:hover,
 #popup button:hover {

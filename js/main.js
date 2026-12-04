@@ -144,6 +144,7 @@ var PageNavigation = {
     pages: {
         "nav_home": "page-home",
         "nav-capital": "page-capital",
+        "nav-scientist": "page-scientist",
         "nav_map": "page-map"
     },
 
