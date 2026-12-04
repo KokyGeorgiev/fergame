@@ -286,6 +286,11 @@ function resetGameState() {
     });
   }
 
+  if (typeof CapitalConstruction !== 'undefined') {
+    CapitalConstruction.activeBuildingKey = null;
+    CapitalConstruction.activeActionId = null;
+  }
+
   if (typeof playerArmy !== 'undefined') {
     playerArmy.total = 0;
     Object.keys(playerArmy.units).forEach(function (unitKey) {

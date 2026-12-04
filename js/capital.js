@@ -74,6 +74,20 @@ function purchaseScience(scienceKey) {
 
 window.purchaseScience = purchaseScience;
 
+var CapitalConstruction = {
+    activeBuildingKey: null,
+    activeActionId: null
+};
+
+function getBuildingDuration(buildingKey) {
+    var building = capitalBuildings[buildingKey];
+    if (!building) {
+        return null;
+    }
+
+    return 30000 * ((building.level || 0) + 1);
+}
+
 function getBuildingCost(buildingKey) {
     var building = capitalBuildings[buildingKey];
     if (!building || !building.baseCost || isAtMaxLevel(building)) {
@@ -83,9 +97,55 @@ function getBuildingCost(buildingKey) {
     return getResourceCostForLevel(building.baseCost, building.level || 0);
 }
 
+function startBuildingConstruction(buildingKey, resumeState) {
+    var building = capitalBuildings[buildingKey];
+    if (!building || isAtMaxLevel(building) || CapitalConstruction.activeBuildingKey) {
+        return false;
+    }
+
+    var durationMs = resumeState && typeof resumeState.durationMs === 'number'
+        ? resumeState.durationMs
+        : getBuildingDuration(buildingKey);
+    var remainingMs = resumeState && typeof resumeState.remainingMs === 'number'
+        ? resumeState.remainingMs
+        : durationMs;
+    var actionId = resumeState && resumeState.actionId
+        ? resumeState.actionId
+        : 'construction-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+
+    CapitalConstruction.activeBuildingKey = buildingKey;
+    CapitalConstruction.activeActionId = actionId;
+
+    GameNotifications.startProgress('Constructing ' + building.name + '...', durationMs, 'info', function () {
+        if (CapitalConstruction.activeActionId !== actionId) {
+            return;
+        }
+
+        building.level = (building.level || 0) + 1;
+        CapitalConstruction.activeBuildingKey = null;
+        CapitalConstruction.activeActionId = null;
+        updateResourceDisplay();
+        updateCapitalIncomeSummary();
+        renderCapitalPanels();
+        GameNotifications.add(building.name + ' construction complete.', 'success');
+    }, {
+        id: actionId,
+        actionType: 'construction',
+        buildingKey: buildingKey,
+        resumeRemainingMs: remainingMs
+    });
+
+    updateResourceDisplay();
+    return true;
+}
+
 function purchaseBuilding(buildingKey) {
     var building = capitalBuildings[buildingKey];
     if (!building || isAtMaxLevel(building)) {
+        return false;
+    }
+
+    if (CapitalConstruction.activeBuildingKey) {
         return false;
     }
 
@@ -100,14 +160,20 @@ function purchaseBuilding(buildingKey) {
         }
     });
 
-    building.level = (building.level || 0) + 1;
-    updateResourceDisplay();
-    updateCapitalIncomeSummary();
-    renderCapitalPanels();
-    return true;
+    return startBuildingConstruction(buildingKey);
 }
 
 window.purchaseBuilding = purchaseBuilding;
+
+function resumeBuildingConstruction(buildingKey, resumeState) {
+    if (!resumeState || typeof resumeState.durationMs !== 'number' || typeof resumeState.remainingMs !== 'number') {
+        return false;
+    }
+
+    return startBuildingConstruction(buildingKey, resumeState);
+}
+
+window.resumeBuildingConstruction = resumeBuildingConstruction;
 
 function renderScientistDiscoveryPanel() {
     var panel = document.getElementById('scientist-discoveries');
@@ -156,10 +222,19 @@ function renderCapitalBuildingPanel() {
         var cost = getBuildingCost(buildingKey);
         var canAfford = cost ? canAffordResourceCost(cost) : false;
         var isMaxed = isAtMaxLevel(building);
-        var buttonText = building.name + ' (Lv. ' + (building.level || 0) + ')';
-        var costText = isMaxed ? 'Max level reached' : 'Cost: ' + cost.gold + ' Gold / ' + cost.wood + ' Wood / ' + cost.stone + ' Stone';
+        var isConstructing = CapitalConstruction.activeBuildingKey === buildingKey;
+        var isConstructionBlocked = CapitalConstruction.activeBuildingKey && !isConstructing;
+        var actionDisabledClass = isConstructing ? ' action-disabled-by-action' : '';
+        var durationMs = isMaxed ? null : getBuildingDuration(buildingKey);
+        var buildTimeText = durationMs ? ' | Build time: ' + (durationMs / 1000) + ' sec' : '';
+        var buttonText = isConstructing
+            ? building.name + ' (Building...)'
+            : building.name + ' (Lv. ' + (building.level || 0) + ')';
+        var costText = isMaxed
+            ? 'Max level reached'
+            : 'Cost: ' + cost.gold + ' Gold / ' + cost.wood + ' Wood / ' + cost.stone + ' Stone' + buildTimeText;
         var buttonMarkup = isMaxed ? '' : `
-            <button type="button" class="action-button" onclick="purchaseBuilding('${buildingKey}')" ${!canAfford ? 'disabled' : ''}>
+            <button type="button" class="action-button${actionDisabledClass}" onclick="purchaseBuilding('${buildingKey}')" ${!canAfford || isConstructionBlocked || isConstructing ? 'disabled' : ''}>
                 ${buttonText}
             </button>
         `;

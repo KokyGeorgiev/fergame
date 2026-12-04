@@ -269,3 +269,7 @@ div#footer {
     color: #fff;
 }
 
+.action-button:disabled.action-disabled-by-action {
+    color: #000000;
+    opacity: 0.75;
+}

@@ -22,12 +22,13 @@ function renderBarracksTrainingPanel() {
         var isActiveTraining = CapitalTraining.isTrainingActionActive && CapitalTraining.activeUnitKey === unitKey;
         var isBlocked = CapitalTraining.isTrainingActionActive && CapitalTraining.activeUnitKey !== unitKey;
         var buttonText = isActiveTraining ? unit.name + ' (Training...)' : (unlocked ? unit.name : unit.name + ' (requires Barracks Lv. ' + unit.unlockBarracksLevel + ')');
+        var actionDisabledClass = isActiveTraining ? ' action-disabled-by-action' : '';
 
         return `
             <div class="science-discovery-item">
                 <div class="science-discovery-name">${unit.name}</div>
                 <div class="science-discovery-meta">Cost: ${unit.cost.gold} Gold / ${unit.cost.wood} Wood / ${unit.cost.stone} Stone / ${unit.cost.food} Food | Strength: ${unit.strength || 1} | Owned: ${playerArmy.units[unitKey] || 0}</div>
-                <button type="button" class="action-button" onclick="trainTroop('${unitKey}')" ${(!unlocked || !canAfford || isBlocked || isActiveTraining) ? 'disabled' : ''}>
+                <button type="button" class="action-button${actionDisabledClass}" onclick="trainTroop('${unitKey}')" ${(!unlocked || !canAfford || isBlocked || isActiveTraining) ? 'disabled' : ''}>
                     ${buttonText}
                 </button>
             </div>

@@ -126,6 +126,16 @@ var GameNotifications = {
                     });
                 }
             }
+
+            if (action.type === 'construction' && typeof action.metadata.buildingKey === 'string') {
+                if (typeof resumeBuildingConstruction === 'function') {
+                    resumeBuildingConstruction(action.metadata.buildingKey, {
+                        remainingMs: action.remainingMs,
+                        durationMs: action.durationMs,
+                        actionId: action.id
+                    });
+                }
+            }
         });
     }
 };
